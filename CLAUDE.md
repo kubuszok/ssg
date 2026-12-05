@@ -35,6 +35,11 @@ Scala.js, and Scala Native — without external binary dependencies.
 - **All 3 platforms are baseline**: JVM, JS, Native — changes must be non-regressing on all
 - Use `re-scale` commands or `sbt --client` — never bare `sbt` (avoids the JVM startup tax on every invocation)
 - **sbt server stuck?** kill with `re-scale proc kill --kind sbt --dir .`, fix the cause, retry
+- The `sbt` plugin (kubuszok/agent-skills, enabled in `.claude/settings.json`) refuses bare/batch `sbt` and
+  multi-argument `sbt --client`, and shuts the worktree's sbt server down when a session or subagent ends;
+  its `sbt-server` / `sbt-gotchas` skills cover the server and sbt 2 caching. The `metals` plugin provides
+  the `metals` MCP server (compile, search, inspect, format; one `metals-mcp` per worktree, see its
+  `metals-mcp` skill)
 
 ## Project Structure
 
