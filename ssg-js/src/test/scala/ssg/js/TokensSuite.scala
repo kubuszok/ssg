@@ -7,11 +7,19 @@ package ssg
 package js
 
 import ssg.js.ast.*
-import ssg.js.parse.Parser
+import ssg.js.parse.{ Parser, Tokenizer }
 
 final class TokensSuite extends munit.FunSuite {
 
   private def parse(code: String) = new Parser().parse(code)
+
+  test("optional-chain lookahead keeps charCodeAt NaN semantics at EOF") {
+    val cases  = List("?" -> false, "?." -> false, "?.x" -> true, "?.1" -> false)
+    val actual = cases.map { case (text, _) =>
+      text -> new Tokenizer(text).isOptionChainOp()
+    }
+    assertEquals(actual, cases)
+  }
 
   // 1. "Should give correct line in the face of DOS line endings"
   test("should give correct line with DOS line endings") {

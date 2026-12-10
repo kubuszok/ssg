@@ -233,6 +233,25 @@ final class CommentsSuite extends munit.FunSuite {
     assert(result.contains("@cc_on"), s"Expected @cc_on in: $result")
   }
 
+  test("some comments preserve case-insensitive markers and leading stars") {
+    val cases = List(
+      "@PRESERVE" -> true,
+      "@COPYRIGHT" -> true,
+      "@LICENSE" -> true,
+      "@CC_ON" -> true,
+      "*!license" -> true,
+      "**!license" -> true,
+      "!license" -> true,
+      "ordinary" -> false
+    )
+    val actual = cases.map { case (value, _) =>
+      val comment = s"/*$value*/"
+      val result  = parseAndPrint(s"$comment\nvar x=1;", OutputOptions(comments = "some"))
+      value -> result.contains(comment)
+    }
+    assertEquals(actual, cases)
+  }
+
   // 17. "Should be able to filter comments by passing a function"
   // OutputOptions.comments only accepts String, not a function.
   test("filter comments by function (not supported — comments is String-only)".fail) {
