@@ -30,8 +30,9 @@ object RoughBuilder {
   /** JS property names that the Scala reference renamed. The body translator's `snakeToCamel` would mangle underscore-prefixed names; `type` is a Scala reserved word.
     */
   private val memberRenames: Map[String, String] = Map(
+    "type" -> "`type`",
     // path-data-parser Parser.scala: TS PathToken `type` field -> `tokenType`
-    "type" -> "`type`"
+    "PathToken.type" -> "tokenType"
   )
 
   /** API name lookup for the body translator: JS identifier to Scala equivalent. Module-level functions and cross-module references that the translator needs to resolve.

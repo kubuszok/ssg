@@ -35,8 +35,11 @@ object TerserBuilder {
   /** JS property names that the Scala reference renamed. The body translator's `snakeToCamel` would mangle underscore-prefixed names; `type` is a Scala reserved word.
     */
   private val memberRenames: Map[String, String] = Map(
+    "type" -> "`type`",
     // AST_Token.type -> AstToken.tokenType (Scala reserved word)
-    "type" -> "`type`"
+    "AstToken.type" -> "tokenType",
+    // the parser state's `S.prev` -> Parser.prevTok
+    "Parser.prev" -> "prevTok"
   )
 
   /** API name lookup for the body translator: JS identifier to Scala equivalent. Module-level functions and cross-module references that the translator needs to resolve.
@@ -86,7 +89,11 @@ object TerserBuilder {
     rootClass = Some("AstNode"),
     typeTag = Some("TYPE" -> "nodeType"),
     nodeFactories = Set("make_node"),
-    methodRewrites = Map("size" -> "AstSize.size($receiver)")
+    methodRewrites = Map("size" -> "AstSize.size($receiver)"),
+    // `compressor.option(name)` answers an option of any type; the reference's `optionBool` answers its JS truthiness
+    truthiness = Map("CompressorLike.option" -> "optionBool"),
+    // the tokenizer's and the parser's state object `S`, whose fields the reference made the Tokenizer's and the Parser's own
+    flattenedBindings = Set("S")
   )
 
   private def camelCase(s: String): String =
