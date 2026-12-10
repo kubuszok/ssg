@@ -138,8 +138,21 @@ class AsDataViewSuite extends munit.FunSuite {
     bean.setAge(30)
     val dv = AsDataView.derived[AsDataViewSuite.SimpleBean].asDataView(bean)
     val m  = dv.asMap.get
+    assertEquals(m.keySet, Set("name", "age"))
     assertEquals(m("name").asString.get, "Alice")
     assertEquals(m("age").asInt.get, 30)
+  }
+
+  test("Java Bean derivation preserves inherited and read-only data getters") {
+    val bean = new AsDataViewSuite.InheritedBean()
+    bean.setName("Alice")
+    val dv = AsDataView.derived[AsDataViewSuite.InheritedBean].asDataView(bean)
+    val m  = dv.asMap.get
+    assertEquals(m.keySet, Set("name", "className", "readOnly", "active"))
+    assertEquals(m("name").asString.get, "Alice")
+    assertEquals(m("className").asString.get, "example")
+    assertEquals(m("readOnly").asInt.get, 7)
+    assertEquals(m("active").asBoolean.get, true)
   }
 }
 
@@ -152,5 +165,17 @@ object AsDataViewSuite {
     def setName(n: String): Unit   = name_ = n
     def getAge:             Int    = age_
     def setAge(a:  Int):    Unit   = age_ = a
+  }
+
+  class BeanBase {
+    private var name_     : String = ""
+    def getName:            String = name_
+    def setName(n: String): Unit   = name_ = n
+  }
+
+  class InheritedBean extends BeanBase {
+    def getClassName: String  = "example"
+    def getReadOnly:  Int     = 7
+    def isActive:     Boolean = true
   }
 }

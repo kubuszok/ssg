@@ -388,14 +388,16 @@ private[data] trait AsDataViewMacrosImpl { this: MacroCommonsScala3 & MacroCommo
       jb:    JavaBean[A],
       value: Expr[A]
     ): MIO[Expr[DataView]] = {
-      val getters = jb.beanGetters
+      // Object.getClass is runtime metadata, not a bean data property. It is final,
+      // so excluding it by name still preserves every inherited domain getter.
+      val getters = jb.beanGetters.filterNot(_.name == "getClass")
 
       getters
         .foldLeft(MIO.pure(List.empty[(String, Expr[DataView])])) { case (accMIO, getter) =>
           // hearth: JavaBean.beanGetters is now List[Method] (each already a Method, no
           // existential to unwrap). A bean getter is a nullary instance method, i.e. it
           // arrives in the Method.OnInstance state. Invocation is a builder chain: call
-          // `apply(instance)` to bind the receiver, which — being nullary — advances straight
+          // `apply(instance)` to bind the receiver, which — for a non-generic getter — advances
           // to a Method.Result, whose `build()` yields Either[String, Expr[Returned]] and
           // whose `Returned` type member recovers the getter's return type. This mirrors the
           // canonical idiom in hearth-kindlings' WiringMacrosImpl.membersAsValues (calling a
