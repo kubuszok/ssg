@@ -43,10 +43,13 @@ if config.get("fail"):
     print("fake build failed")
     sys.exit(7)
 head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
-if tasks == "show ThisBuild / version":
+if tasks == "show ssg/version":
     print("[info] " + config["version"])
     sys.exit(0)
-if tasks == "publishLocal":
+if tasks == "show ThisBuild / version":
+    print("[info] " + config["pin"])
+    sys.exit(0)
+if tasks == "root/publishLocal":
     version = config["version"]
     for module in ["ssg"] + ["ssg-" + m for m in ("commons", "data-commons", "graphs-commons", "graphviz", "highlight", "js", "katex", "liquid", "md", "mermaid", "minify", "sass", "site")]:
         for suffix in ("_3", "_sjs1_3", "_native0.5_3"):
@@ -153,7 +156,7 @@ class AdapterTest(unittest.TestCase):
         result = self.call("version", adapter_options={})
         self.assertEqual((result["head"], result["version"]), (self.head, CONSUMER_VERSION))
         self.assertNotEqual(result["version"], self.head + "-SNAPSHOT")
-        self.assertEqual(self.calls(), [[str(self.root), "shutdown"], [str(self.root), "show ThisBuild / version"], [str(self.root), "shutdown"]])
+        self.assertEqual(self.calls(), [[str(self.root), "shutdown"], [str(self.root), "show ssg/version"], [str(self.root), "shutdown"]])
 
     def test_repin_moves_four_explicit_declarations_and_retries(self):
         args = {"pins": {**dict.fromkeys(adapter.ENGINE_KEYS, NEW), "lls": LLS}, "expected_pins": {**dict.fromkeys(adapter.ENGINE_KEYS, OLD), "lls": LLS}}
@@ -246,12 +249,12 @@ class AdapterTest(unittest.TestCase):
 
     def test_publication_uses_exact_normal_consumer_version_and_all_artifacts(self):
         self.call("publish-local", success=False, version=NEW)
-        self.assertNotIn("publishLocal", [call[1] for call in self.calls()])
+        self.assertNotIn("root/publishLocal", [call[1] for call in self.calls()])
         result = self.call("publish-local", version=CONSUMER_VERSION)
         self.assertEqual(len(result["artifacts"]), 42)
         self.assertEqual(result["version"], CONSUMER_VERSION)
         self.assertTrue(all(a["version"] == CONSUMER_VERSION for a in result["artifacts"]))
-        self.assertEqual([call[1] for call in self.calls()[-5:]], ["shutdown", "show ThisBuild / version", "shutdown", "publishLocal", "shutdown"])
+        self.assertEqual([call[1] for call in self.calls()[-5:]], ["shutdown", "show ssg/version", "shutdown", "root/publishLocal", "shutdown"])
 
     def test_central_gate_clears_surviving_wrong_ivy_server_before_task(self):
         (self.root / "target/fake-server-ivy").write_text("/previous/local/ivy")
@@ -273,10 +276,10 @@ class AdapterTest(unittest.TestCase):
         result = self.call("publish-local", version=CONSUMER_VERSION)
         again = self.call("publish-local", version=CONSUMER_VERSION)
         self.assertTrue(again["reconciled"])
-        self.assertEqual(sum(call[1] == "publishLocal" for call in self.calls()), 1)
+        self.assertEqual(sum(call[1] == "root/publishLocal" for call in self.calls()), 1)
         Path(result["artifacts"][0]["jar"]).write_bytes(b"corrupt")
         self.call("publish-local", success=False, version=CONSUMER_VERSION)
-        self.assertEqual(sum(call[1] == "publishLocal" for call in self.calls()), 1)
+        self.assertEqual(sum(call[1] == "root/publishLocal" for call in self.calls()), 1)
 
     def test_owned_partial_publication_is_preserved_then_retried(self):
         self.configure(missing_artifact=True)
@@ -297,7 +300,7 @@ class AdapterTest(unittest.TestCase):
         (foreign / "keep").write_text("foreign")
         self.call("publish-local", success=False, version=CONSUMER_VERSION)
         self.assertEqual((foreign / "keep").read_text(), "foreign")
-        self.assertNotIn("publishLocal", [call[1] for call in self.calls()])
+        self.assertNotIn("root/publishLocal", [call[1] for call in self.calls()])
 
 
 if __name__ == "__main__":
