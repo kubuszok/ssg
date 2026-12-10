@@ -23,7 +23,7 @@ object Versions {
   // sbt-2.0 dev snapshots we previously tracked). These carry API breaks vs the 0.3.1/0.2.0 snapshots.
   val hearth           = "0.4.6"
   val kindlingsYaml    = "0.4.1"
-  val lls              = "0.3.0-58-g4b7e9d4-SNAPSHOT"
+  val lls              = "0.3.0-78-ge5f5a25-SNAPSHOT"
   val scalaJavaLocales = "1.6.0"
   val scalaJavaTime    = "2.11.0"
 

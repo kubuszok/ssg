@@ -320,7 +320,7 @@ lazy val `ssg-liquid` = (projectMatrix in file("ssg-liquid"))
       // what the generated code is written against: the engine's cross-platform runtime, and the
       // service loader the port's own providers are found through. No JVM-only library: the ANTLR
       // runtime, jackson and strftime4j are replaced inside the port by hand-written Scala.
-      "com.kubuszok"                    %% "balticporter-runtime"      % "74c286af179a28df4b60612b4496846cc2b54078-SNAPSHOT",
+      "com.kubuszok"                    %% "balticporter-runtime"      % "3fb3acf1b494228103603b35ef4505868b383120-SNAPSHOT",
       "com.kubuszok"                    %% "multiarch-serviceloader"   % "0.4.0-18-g73af6a6-SNAPSHOT",
     ),
     Compile / resourceGenerators += Def.task {
@@ -364,7 +364,7 @@ lazy val `ssg-md` = (projectMatrix in file("ssg-md"))
     name := "ssg-md",
     libraryDependencies ++= Seq(
       "com.kubuszok"       %% "multiarch-resources"   % versions.multiarch,
-      "com.kubuszok"       %% "balticporter-runtime"  % "74c286af179a28df4b60612b4496846cc2b54078-SNAPSHOT",
+      "com.kubuszok"       %% "balticporter-runtime"  % "3fb3acf1b494228103603b35ef4505868b383120-SNAPSHOT",
       "org.jetbrains"       % "annotations"           % "26.1.0" % Provided,
       "org.nibor.autolink"  % "autolink"              % "0.12.0",
     ),
