@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ADAPTER = Path(__file__).resolve().parents[1] / "landing-adapter.py"
 SPEC = importlib.util.spec_from_file_location("adapter", ADAPTER)
@@ -202,6 +203,58 @@ class AdapterTest(unittest.TestCase):
         census = result["evidence"]["test_census"]["modules"]
         self.assertEqual(census["native0.5"]["ssg-js"]["tests"], 2)
         self.assertEqual(census["sjs1"]["ssg-js"]["suites"], 1)
+
+    def body_rows(self):
+        # Actual KaTeX report shape: 59 nodeType and two bodyNodes unoffered declarations.
+        fields = [dict(file="ssg/katex/parse/ParseNode.scala", member=name, occurrence="-", source="reference",
+                       why="reference-only:type-discriminator-field") for name, count in (("nodeType", 59), ("bodyNodes", 2)) for _ in range(count)]
+        return fields + [dict(file="Parser.scala", member="fetch", occurrence="0", source="reference",
+                              why="translator-refusal:optional-at-required-slot+strict-null-optional+optional-at-required-slot")] + [
+            dict(file="Parser.scala", member=f"m{i}", occurrence="0", source="translated", why="") for i in range(434)]
+
+    def body_census(self, rows):
+        module = "ssg-katex"
+        root = self.root / "target/balticporter" / module
+        report = root / "report"
+        report.mkdir(parents=True, exist_ok=True)
+        (root / ".generated-marker").write_text("engine=" + OLD + " upstream=fixture")
+        fields = ("file", "member", "occurrence", "source", "why")
+        original = "\t".join(fields) + "\n" + "".join("\t".join(row[key] for key in fields) + "\n" for row in rows)
+        (report / "bodies.tsv").write_text(original)
+        (report / "bodies-summary.txt").write_text("translated 434/496\n")
+        (report / "bodies-translations.txt").write_text("fixture translated bodies\n")
+        evidence = self.root / "target/body-census-evidence"
+        evidence.mkdir(exist_ok=True)
+        with patch.dict(adapter.TS_TOTALS, {module: 496}, clear=True):
+            result = adapter.ts_census(self.root, evidence, {adapter.ENGINE: OLD})[module]
+        self.assertEqual((evidence / (module + "-bodies.tsv")).read_text(), original)
+        return result
+
+    def test_unoffered_declarations_preserve_full_row_and_reason_multiplicities(self):
+        census = self.body_census(self.body_rows())
+        self.assertEqual((census["total"], census["numbered"], census["unoffered"], census["translated"]), (496, 435, 61, 434))
+        self.assertEqual(census["reference_reasons"], {"reference-only": 61, "translator-refusal": 1})
+        self.assertEqual(census["refusals"], {"optional-at-required-slot": 1, "strict-null-optional": 1})
+        self.assertEqual({row["member"]: row["count"] for row in census["unoffered_rows"]}, {"nodeType": 59, "bodyNodes": 2})
+        self.assertEqual(census["translated"] + sum(census["reference_reasons"].values()), census["total"])
+
+    def test_duplicate_numbered_occurrences_still_fail_with_unchanged_denominator(self):
+        rows = self.body_rows()
+        rows[-1] = dict(rows[-2])
+        with self.assertRaisesRegex(ValueError, "duplicate numbered body rows"):
+            self.body_census(rows)
+
+    def test_unoffered_sentinel_cannot_hide_a_translated_body(self):
+        rows = self.body_rows()
+        rows[0] = {**rows[0], "source": "translated", "why": ""}
+        with self.assertRaisesRegex(ValueError, "unoffered member cannot be translated"):
+            self.body_census(rows)
+
+    def test_only_numbered_occurrences_or_unoffered_sentinel_are_accepted(self):
+        rows = self.body_rows()
+        rows[-1] = {**rows[-1], "occurrence": "-2"}
+        with self.assertRaisesRegex(ValueError, "invalid body occurrence"):
+            self.body_census(rows)
 
     def test_failed_build_always_shuts_down_owned_server(self):
         self.configure(fail=True)

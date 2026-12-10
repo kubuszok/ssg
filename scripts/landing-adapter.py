@@ -278,8 +278,17 @@ def ts_census(checkout, evidence, pins):
         with (root / "report/bodies.tsv").open() as source:
             rows = list(csv.DictReader(source, delimiter="\t"))
         require(len(rows) == total, f"unexpected body denominator: {module}")
-        keys = {(r["file"], r["member"], r["occurrence"]) for r in rows}
-        require(len(keys) == len(rows), f"duplicate body rows: {module}")
+        # '-' names an unoffered declaration, not a file-wide occurrence identity.
+        numbered, unoffered = set(), collections.Counter()
+        for row in rows:
+            key = (row["file"], row["member"], row["occurrence"])
+            if row["occurrence"] == "-":
+                require(row["source"] == "reference", f"unoffered member cannot be translated: {module}")
+                unoffered[(*key, row["source"], row["why"])] += 1
+            else:
+                require(re.fullmatch(r"0|[1-9][0-9]*", row["occurrence"]) is not None, f"invalid body occurrence: {module}")
+                require(key not in numbered, f"duplicate numbered body rows: {module}")
+                numbered.add(key)
         why, refusals = collections.Counter(), collections.Counter()
         for row in rows:
             require(row["source"] in ("translated", "reference"), "unknown body source")
@@ -287,7 +296,10 @@ def ts_census(checkout, evidence, pins):
                 why[row["why"].split(":", 1)[0]] += 1
                 if row["why"].startswith("translator-refusal:"):
                     refusals.update(set(row["why"].split(":", 1)[1].split("+")))
-        census[module] = {"total": total, "translated": sum(r["source"] == "translated" for r in rows), "reference_reasons": dict(why), "refusals": dict(refusals)}
+        census[module] = {"total": total, "translated": sum(r["source"] == "translated" for r in rows), "reference_reasons": dict(why), "refusals": dict(refusals),
+                          "numbered": len(numbered), "unoffered": sum(unoffered.values()),
+                          "unoffered_rows": [dict(zip(("file", "member", "occurrence", "source", "why"), key), count=count)
+                                             for key, count in sorted(unoffered.items())]}
         for name in ("bodies.tsv", "bodies-summary.txt", "bodies-translations.txt"):
             data = (root / "report" / name).read_bytes()
             (evidence / (module + "-" + name)).write_bytes(data)
