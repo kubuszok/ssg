@@ -55,3 +55,6 @@ scripts/data/*.lock
 Thumbs.db
 node_modules/
 __pycache__/
+
+# Baltic Porter artifact lookup cache
+.balticporter/artifact-index/
