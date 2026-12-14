@@ -59,7 +59,7 @@ runs:
     # downloads that failed: Central's snapshot repository cut the 8 MB engine jar off partway
     # (`Premature EOF`), coursier does not retry that, and every job downloaded it afresh.
     # One entry per OS (the jars are the same on every architecture) and per pin.
-    - uses: actions/cache@v4
+    - uses: actions/cache@v6
       with:
         path: |
           ~/.cache/coursier/v1/https/central.sonatype.com/repository/maven-snapshots
