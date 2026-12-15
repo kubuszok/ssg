@@ -228,13 +228,14 @@ jobs:
         if: success()
         uses: codecov/codecov-action@v7
         with:
-          # sbt 2.0's target/out layout: `sbt ci-jvm-3` runs `coverageAggregate`, which writes the
-          # merged report to the ROOT project's crossTarget at
-          # target/out/jvm/scala-<ver>/ssg-root/scoverage-report/scoverage.xml — NOT the classic
-          # target/scala-<ver>/... path. The scala-* glob keeps this correct across Scala-version
+          # sbt 2's target/out layout: `sbt ci-jvm-3` runs `coverageAggregate`, which writes the
+          # merged report under the ROOT project's coverageDataDir, its class directory since
+          # sbt-scoverage 2.4.5 (sbt-kubuszok 0.2.7):
+          # target/out/jvm/scala-<ver>/ssg-root/classes/scoverage-report/scoverage.xml.
+          # The scala-* glob keeps this correct across Scala-version
           # bumps; disable_search + fail_ci_if_error make a MISSING report hard-fail CI instead of
           # silently passing.
-          files: target/out/jvm/scala-*/ssg-root/scoverage-report/scoverage.xml
+          files: target/out/jvm/scala-*/ssg-root/classes/scoverage-report/scoverage.xml
           disable_search: true
           flags: ${{ matrix.label }}
           fail_ci_if_error: true
