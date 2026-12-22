@@ -46,6 +46,48 @@ env:
   BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
 
 jobs:
+  # ─── Platform matrices ─────────────────────────────────────────────
+
+  # macOS runners are scarce (pull requests waited hours for one that never came): pull requests
+  # skip the macos-latest legs, master pushes run every leg.
+  matrices:
+    name: Platform matrices
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      jvm: ${{ steps.m.outputs.jvm }}
+      native: ${{ steps.m.outputs.native }}
+    steps:
+      - id: m
+        env:
+          IS_PR: ${{ github.event_name == 'pull_request' }}
+        run: |
+          set -euo pipefail
+          jvm='[
+            {"os":"ubuntu-latest","label":"linux-x86_64","timeout":60},
+            {"os":"ubuntu-24.04-arm","label":"linux-aarch64","timeout":60},
+            {"os":"macos-latest","label":"macos-x86_64","architecture":"x64","timeout":90},
+            {"os":"macos-latest","label":"macos-aarch64","timeout":60},
+            {"os":"windows-latest","label":"windows-x86_64","timeout":60},
+            {"os":"windows-11-arm","label":"windows-aarch64","architecture":"arm64","timeout":60}
+          ]'
+          native='[
+            {"os":"ubuntu-latest","label":"linux-x86_64","timeout":90},
+            {"os":"ubuntu-24.04-arm","label":"linux-aarch64","timeout":90},
+            {"os":"macos-latest","label":"macos-x86_64","architecture":"x64","timeout":150},
+            {"os":"macos-latest","label":"macos-aarch64","timeout":90},
+            {"os":"windows-latest","label":"windows-x86_64","timeout":90}
+          ]'
+          emit() {
+            if [ "$IS_PR" = "true" ]; then
+              jq -c 'map(select(.os | startswith("macos") | not))' <<<"$2"
+            else
+              jq -c . <<<"$2"
+            fi | sed "s/^/$1=/" >> "$GITHUB_OUTPUT"
+          }
+          emit jvm "$jvm"
+          emit native "$native"
+
   # ─── Scalafmt + workflow lint ──────────────────────────────────────
 
   format:
@@ -177,33 +219,13 @@ jobs:
 
   test-jvm:
     name: JVM tests (${{ matrix.label }})
-    needs: [generate, compile]
+    needs: [matrices, generate, compile]
     runs-on: ${{ matrix.os }}
     timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-latest
-            label: linux-x86_64
-            timeout: 60
-          - os: ubuntu-24.04-arm
-            label: linux-aarch64
-            timeout: 60
-          - os: macos-latest
-            label: macos-x86_64
-            architecture: x64
-            timeout: 90
-          - os: macos-latest
-            label: macos-aarch64
-            timeout: 60
-          - os: windows-latest
-            label: windows-x86_64
-            timeout: 60
-          - os: windows-11-arm
-            label: windows-aarch64
-            architecture: arm64
-            timeout: 60
+        include: ${{ fromJSON(needs.matrices.outputs.jvm) }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -316,29 +338,13 @@ jobs:
 
   test-native:
     name: Native tests (${{ matrix.label }})
-    needs: [generate, compile]
+    needs: [matrices, generate, compile]
     runs-on: ${{ matrix.os }}
     timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-latest
-            label: linux-x86_64
-            timeout: 90
-          - os: ubuntu-24.04-arm
-            label: linux-aarch64
-            timeout: 90
-          - os: macos-latest
-            label: macos-x86_64
-            architecture: x64
-            timeout: 150
-          - os: macos-latest
-            label: macos-aarch64
-            timeout: 90
-          - os: windows-latest
-            label: windows-x86_64
-            timeout: 90
+        include: ${{ fromJSON(needs.matrices.outputs.native) }}
     steps:
       - uses: actions/checkout@v7
         with:
